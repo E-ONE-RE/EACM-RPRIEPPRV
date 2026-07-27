@@ -265,6 +265,7 @@ ENDCLASS.
 CLASS /eacm/cl_rpriepprv_form IMPLEMENTATION.
   METHOD get_pdf_from_data.
     CONSTANTS lc_form_name TYPE fpname VALUE '/EACM/FR_RPRIEPPRV'.
+    CONSTANTS lc_form_name_d TYPE fpname VALUE '/EACM/FR_RPRIEPPRV'. " '/EACM/FR_RPRIEPPRV_D'.
 
     DATA lv_xml_data TYPE xstring.
 
@@ -286,7 +287,10 @@ CLASS /eacm/cl_rpriepprv_form IMPLEMENTATION.
 
     rv_pdf = render_pdf_from_xml(
       iv_xml_data  = lv_xml_data
-      iv_form_name = lc_form_name ).
+      iv_form_name = COND #(
+        WHEN is_action_input-DetailPrint = abap_true
+        THEN lc_form_name_d
+        ELSE lc_form_name ) ).
   ENDMETHOD.
 
   METHOD build_summary_xml.

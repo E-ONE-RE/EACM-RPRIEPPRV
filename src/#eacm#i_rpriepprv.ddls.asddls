@@ -4,21 +4,12 @@
 
 define root view entity /EACM/I_RPRIEPPRV
   as select from /eacm/prdo as Prdo
+      
+    inner join /EACM/I_SDTYPESIGN as Sign
+      on Sign.vbtyp = Prdo.vbtyp
 
-    left outer join /EACM/I_RPAGENT as LastAgent
-      on LastAgent.zcdaz = Prdo.zcdaz
-      
-    left outer join /eacm/zpraa as Agent
-      on Agent.zcdaz = LastAgent.zcdaz
-     and Agent.erdat  = LastAgent.erdat
-     and Agent.zstre <> 'A'
-     and Agent.zstre <> 'S'
-     
-    left outer join /eacm/zpr02 as AgentType
-      on AgentType.ztpag = Agent.ztpag
-      
-    left outer join /eacm/zpr48 as SignRule
-      on SignRule.vbtyp = Prdo.vbtyp
+    left outer join /EACM/I_AGENTDATA as Agent
+      on Agent.zcdaz = Prdo.zcdaz
       
     left outer join /EACM/I_RPPRDP as Prdp
       on Prdp.vkorg = Prdo.vkorg
@@ -42,7 +33,7 @@ define root view entity /EACM/I_RPRIEPPRV
       Prdo.ztpag             as ZtpagDoc,
       Agent.name1            as Namea,
       Agent.ztpag            as Ztpag,
-      AgentType.zdeag        as Zdeag,
+      Agent.Zdeag            as Zdeag,
       Prdo.vkgrp             as Vkgrp,
       Prdo.vkbur             as Vkbur,
       Prdo.waerk             as Waerk,
@@ -67,81 +58,49 @@ define root view entity /EACM/I_RPRIEPPRV
       Prdo.ztprv             as Ztprv,
       Prdo.kurrf             as Kurrf,
 
-      case when SignRule.zsegn = '-1' then -1 else 1 end as SignMultiplier,
+      Sign.segno             as SignMultiplier,
+
+      cast( ( curr_to_decfloat_amount( Prdo.zimpp ) * Sign.segno ) as abap.dec( 23, 2 ) ) as Zimpp,
+
+      cast( case when Prdo.ziman <> 0 
+              then ( curr_to_decfloat_amount( Prdo.ziman ) * Sign.segno )
+              else ( curr_to_decfloat_amount( Prdo.zimco ) * Sign.segno )
+            end as abap.dec( 23, 2 ) ) as Zimco,
+
+      cast( case when Prdo.ziman <> 0 and Prdp.Ziman is not null 
+              then ( curr_to_decfloat_amount( Prdp.Ziman ) * Sign.segno )
+              else ( curr_to_decfloat_amount( Prdo.zimmg ) * Sign.segno )
+            end as abap.dec( 23, 2 ) ) as Zimmg,
+
+      cast( ( curr_to_decfloat_amount( Prdo.ziman ) * Sign.segno ) as abap.dec( 23, 2 ) ) as Ziman,
+
+      cast( case when Prdo.ziman <> 0 
+              then ( curr_to_decfloat_amount( Prdo.ziman ) * Sign.segno )
+              else ( curr_to_decfloat_amount( Prdo.zimco ) * Sign.segno )
+            end as abap.dec( 23, 2 ) ) as ImpProvv,
+
+
+      cast( case 
+              when Prdo.ziman <> 0 and Prdo.zstre = 'C'
+                then ( curr_to_decfloat_amount( Prdp.Ziman ) * Sign.segno )
+              when Prdo.ziman <> 0
+                then 0
+                else ( curr_to_decfloat_amount( Prdo.zimmg ) * Sign.segno )
+            end as abap.dec( 23, 2 ) ) as ImpMatur,
+
 
       cast( case
-        when SignRule.zsegn is null then curr_to_decfloat_amount( Prdo.zimpp )
-        else curr_to_decfloat_amount( Prdo.zimpp ) * ( case when SignRule.zsegn = '-1' then -1 else 1 end )
-      end as abap.dec( 23, 2 ) ) as Zimpp,
+              when Prdo.ziman <> 0 and Prdo.zstre = 'C'
+                then 0
+              when Prdo.ziman <> 0
+                then ( curr_to_decfloat_amount( Prdo.ziman ) * Sign.segno )
+              else ( ( curr_to_decfloat_amount( Prdo.zimco ) - curr_to_decfloat_amount( Prdo.zimmg ) ) * Sign.segno )
+            end as abap.dec( 23, 2 ) ) as ImpDaMat,
 
-      cast( case
-        when SignRule.zsegn is null then
-          case when Prdo.ziman <> 0 then curr_to_decfloat_amount( Prdo.ziman ) else curr_to_decfloat_amount( Prdo.zimco ) end
-        else
-          case when Prdo.ziman <> 0 then curr_to_decfloat_amount( Prdo.ziman ) else curr_to_decfloat_amount( Prdo.zimco ) end
-          * ( case when SignRule.zsegn = '-1' then -1 else 1 end )
-      end as abap.dec( 23, 2 ) ) as Zimco,
-
-      cast( case
-        when Prdo.ziman <> 0 and Prdp.Ziman is not null and SignRule.zsegn is null
-          then curr_to_decfloat_amount( Prdp.Ziman )
-        when Prdo.ziman <> 0 and Prdp.Ziman is not null
-          then curr_to_decfloat_amount( Prdp.Ziman ) * ( case when SignRule.zsegn = '-1' then -1 else 1 end )
-        when SignRule.zsegn is null 
-          then curr_to_decfloat_amount( Prdo.zimmg )
-        else curr_to_decfloat_amount( Prdo.zimmg ) * ( case when SignRule.zsegn = '-1' then -1 else 1 end )
-      end as abap.dec( 23, 2 ) ) as Zimmg,
-
-      cast( case
-        when SignRule.zsegn is null then curr_to_decfloat_amount( Prdo.ziman )
-        else curr_to_decfloat_amount( Prdo.ziman ) * ( case when SignRule.zsegn = '-1' then -1 else 1 end )
-      end as abap.dec( 23, 2 ) ) as Ziman,
-
-      cast( case
-        when SignRule.zsegn is null then
-          case when Prdo.ziman <> 0 then curr_to_decfloat_amount( Prdo.ziman ) else curr_to_decfloat_amount( Prdo.zimco ) end
-        else
-          case when Prdo.ziman <> 0 then curr_to_decfloat_amount( Prdo.ziman ) else curr_to_decfloat_amount( Prdo.zimco ) end
-          * ( case when SignRule.zsegn = '-1' then -1 else 1 end )
-      end as abap.dec( 23, 2 ) ) as ImpProvv,
-
-      cast( case
-        when Prdo.ziman <> 0 and Prdp.Ziman is not null and SignRule.zsegn is null
-          then curr_to_decfloat_amount( Prdp.Ziman )
-        when Prdo.ziman <> 0 and Prdp.Ziman is not null
-          then curr_to_decfloat_amount( Prdp.Ziman ) * ( case when SignRule.zsegn = '-1' then -1 else 1 end )
-        when SignRule.zsegn is null 
-          then curr_to_decfloat_amount( Prdo.zimmg )
-        else curr_to_decfloat_amount( Prdo.zimmg ) * ( case when SignRule.zsegn = '-1' then -1 else 1 end )
-      end as abap.dec( 23, 2 ) ) as ImpMatur,
-
-      cast(
-        ( case
-            when SignRule.zsegn is null then
-              case when Prdo.ziman <> 0 then curr_to_decfloat_amount( Prdo.ziman ) else curr_to_decfloat_amount( Prdo.zimco ) end
-            else
-              case when Prdo.ziman <> 0 then curr_to_decfloat_amount( Prdo.ziman ) else curr_to_decfloat_amount( Prdo.zimco ) end
-              * ( case when SignRule.zsegn = '-1' then -1 else 1 end )
-          end )
-        -
-        ( case
-            when Prdo.ziman <> 0 and Prdp.Ziman is not null and SignRule.zsegn is null
-              then curr_to_decfloat_amount( Prdp.Ziman )
-            when Prdo.ziman <> 0 and Prdp.Ziman is not null
-              then curr_to_decfloat_amount( Prdp.Ziman ) * ( case when SignRule.zsegn = '-1' then -1 else 1 end )
-            when SignRule.zsegn is null 
-              then curr_to_decfloat_amount( Prdo.zimmg )
-            else curr_to_decfloat_amount( Prdo.zimmg ) * ( case when SignRule.zsegn = '-1' then -1 else 1 end )
-          end )
-      as abap.dec( 23, 2 ) ) as ImpDaMat,
-
-      cast( case
-        when Prdo.ziman <> 0 and Prdp.Zirec is not null and SignRule.zsegn is null
-          then curr_to_decfloat_amount( Prdp.Zirec )
-        when Prdo.ziman <> 0 and Prdp.Zirec is not null
-          then curr_to_decfloat_amount( Prdp.Zirec ) * ( case when SignRule.zsegn = '-1' then -1 else 1 end )
-        else 0
-      end as abap.dec( 23, 2 ) ) as ImpRecup,
+      cast( case when Prdp.Zirec is not null
+              then ( curr_to_decfloat_amount( Prdp.Zirec ) * Sign.segno )
+              else 0
+            end as abap.dec( 23, 2 ) ) as ImpRecup,
 
       Prdp.Zidfs             as Zidfs,
       Prdp.Zamcf             as Zamcf,
@@ -150,7 +109,7 @@ define root view entity /EACM/I_RPRIEPPRV
       Prdp.Zkurrfp           as Zkurrfp,
       Prdp.Zpercsosp         as Zpercsosp
 }
-where LastAgent.zcdaz is not null
+where Agent.zcdaz is not null
   and Prdo.zstre <> 'D'
 
 

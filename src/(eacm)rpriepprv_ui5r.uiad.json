@@ -1,14 +1,14 @@
 {
   "formatVersion": "2",
   "header": {
-    "description": "Report Riepilogo Provvigioni",
+    "description": "Report Riepilogo Provvigioni e stampa in PDF",
     "originalLanguage": "en",
     "abapLanguageVersion": "cloudDevelopment"
   },
   "generalInformation": {
     "appType": "ui5",
     "catalogId": "SAP_TC_UI5_REPO_UIAD",
-    "targetMappingTitle": "Riepilogo Provvigioni"
+    "targetMappingTitle": "Report Riepilogo Provvigioni"
   },
   "ui5AppDetails": {
     "appId": "eacm.rpriepprv"
@@ -27,7 +27,7 @@
       "tileType": "static",
       "isDefault": true,
       "standard": {
-        "title": "Riepilogo Provvigioni"
+        "title": "Report Riepilogo Provvigioni"
       }
     }
   ]

@@ -23,11 +23,10 @@ define view entity /EACM/I_RPPRDP as select from /eacm/zprdp as Dp
       sum( Dp.zinc )         as Zzinc,
 
       @Semantics.amount.currencyCode: 'waerk'
-      sum(
-        case
-          when Dp.ztpcd = 'S' then Dp.ziprv
-          else cast( 0 as /eacm/ziprv )
-        end
+      sum( case when Dp.ztpcd = 'S'
+             then Dp.ziprv
+             else cast( 0 as /eacm/ziprv )
+           end
       )                       as Sospeso,
 
       max( Dp.zidfs )         as Zidfs,
