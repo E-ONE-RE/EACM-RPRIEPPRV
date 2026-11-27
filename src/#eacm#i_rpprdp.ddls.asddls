@@ -1,7 +1,8 @@
 @AccessControl.authorizationCheck: #NOT_REQUIRED
 @EndUserText.label: '/EACM/I_RPPRDP - estrazione dati ZPRDP'
 @Metadata.ignorePropagatedAnnotations: true
-define view entity /EACM/I_RPPRDP as select from /eacm/zprdp as Dp
+define view entity /EACM/I_RPPRDP
+  as select from /eacm/zprdp as Dp
 {
   key Dp.vkorg,
   key Dp.vtweg,
@@ -14,29 +15,37 @@ define view entity /EACM/I_RPPRDP as select from /eacm/zprdp as Dp
       Dp.waerk,
 
       @Semantics.amount.currencyCode: 'waerk'
-      sum( Dp.ziman )         as Ziman,
+      sum( Dp.ziman )                                 as Ziman,
 
       @Semantics.amount.currencyCode: 'waerk'
-      sum( Dp.zirec )         as Zirec,
+      sum( Dp.zirec )                                 as Zirec,
 
       @Semantics.amount.currencyCode: 'waerk'
-      sum( Dp.zinc )         as Zzinc,
+      sum( Dp.zinc )                                  as Zzinc,
 
       @Semantics.amount.currencyCode: 'waerk'
-      sum( case when Dp.ztpcd = 'S'
-             then Dp.ziprv
-             else cast( 0 as /eacm/ziprv )
-           end
-      )                       as Sospeso,
+      sum(
+        case
+          when Dp.ztpcd = 'S' then Dp.ziprv
+          else cast( 0 as /eacm/ziprv )
+        end
+      )                                               as Sospeso,
 
-      max( Dp.zidfs )         as Zidfs,
-      max( Dp.zamcf )         as Zamcf,
-      max( Dp.ztpcd )         as Ztpcd,
-      Dp.zwaersp,
-      max( Dp.zkurrfp )       as Zkurrfp,
-      max( Dp.zpercsosp )     as Zpercsosp
+      //      max( Dp.zidfs )         as Zidfs,
+      cast( max( Dp.zidfs ) as /eacm/zidfs )          as Zidfs,
+      cast( max( Dp.zamcf )   as /eacm/zamcf )        as Zamcf,
+      cast (max( Dp.ztpcd )  as /eacm/ztpcd )         as Ztpcd,
+
+      cast(
+        max( cast( Dp.zwaersp as char05 ) )
+        as abap.cuky(5)
+      )                                               as zwaersp,
+
+      cast( max( Dp.zkurrfp ) as /eacm/zkurrfp )      as Zkurrfp,
+      cast( max( Dp.zpercsosp )  as /eacm/zpercsosp ) as Zpercsosp
 }
-where Dp.zstre <> 'D'
+where
+  Dp.zstre <> 'D'
 group by
   Dp.vkorg,
   Dp.vtweg,
@@ -45,5 +54,4 @@ group by
   Dp.posnr,
   Dp.zcdaz,
   Dp.zidag,
-  Dp.waerk,
-  Dp.zwaersp
+  Dp.waerk

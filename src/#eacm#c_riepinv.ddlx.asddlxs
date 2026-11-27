@@ -1,0 +1,67 @@
+@Metadata.layer: #CORE
+@UI: {
+  headerInfo: {
+    typeName: 'Avanzamento provvigioni fattura',
+    typeNamePlural: 'Avanzamento provvigioni fattura'
+  }
+}
+annotate entity /EACM/C_RIEPINV with
+{
+  @UI.facet: [ {
+    id: 'GeneralInfo',
+    label: 'General Information',
+    purpose: #STANDARD,
+    position: 10,
+    type: #IDENTIFICATION_REFERENCE
+  } ]
+
+  @UI.lineItem: [ { position: 10, importance: #HIGH } ]
+  @UI.selectionField: [ { position: 10 } ]
+  @UI.identification: [ { position: 10 } ]
+  @Consumption.valueHelpDefinition: [{
+      entity: {name: '/EACM/I_DOC_VH', element: 'Vbeln' },
+      useForValidation: true
+      }]
+  Vbeln;
+  @UI.lineItem: [ { position: 20, importance: #HIGH } ]
+  @UI.selectionField: [ { position: 20 } ]
+  @UI.identification: [ { position: 20 } ]
+  @Consumption.valueHelpDefinition: [{
+      entity: {name: '/EACM/I_DOC_VH', element: 'Belnr' },
+      useForValidation: true
+      }]
+  Belnr;
+  @UI.lineItem: [ { position: 30 } ]
+  @UI.selectionField: [ { position: 30 } ]
+  @UI.identification: [ { position: 30 } ]
+  @Consumption.filter.selectionType: #INTERVAL
+  Fkdat;
+  @UI.lineItem: [ { position: 35 } ]
+  @UI.selectionField: [ { position: 35 } ]
+  @UI.identification: [ { position: 35 } ]
+  @Consumption.valueHelpDefinition: [{
+      entity: {name: '/EACM/I_ZPRAA_VH', element: 'Zcdaz' },
+      useForValidation: true
+      }]
+  Zcdaz;
+  @UI.lineItem: [ { position: 40 } ]
+  @UI.selectionField: [ { position: 40 } ]
+  @UI.identification: [ { position: 40 } ]
+  Knrza;
+  @UI.lineItem: [ { position: 50 } ]
+  @UI.identification: [ { position: 50 } ]
+  Waerk;
+  @UI.lineItem: [ { position: 60 } ]
+  @UI.identification: [ { position: 60 } ]
+  Zlord;
+  @UI.lineItem: [ { position: 65 } ]
+  @UI.identification: [ { position: 65 } ]
+  Zimiidd;
+  @UI.lineItem: [ { position: 70 } ]
+  @UI.identification: [ { position: 70 } ]
+  Zimco;
+  @UI.lineItem: [ { position: 80 } ]
+  @UI.identification: [ { position: 80 } ]
+  Zimmg;
+
+}

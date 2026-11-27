@@ -1,8 +1,8 @@
 {
   "formatVersion": "2",
   "header": {
-    "description": "Report Riepilogo Provvigioni e stampa in PDF",
-    "originalLanguage": "en",
+    "description": "Report Riepilogo Provvigioni",
+    "originalLanguage": "it",
     "abapLanguageVersion": "cloudDevelopment"
   },
   "generalInformation": {
@@ -27,7 +27,8 @@
       "tileType": "static",
       "isDefault": true,
       "standard": {
-        "title": "Report Riepilogo Provvigioni"
+        "title": "Report Riepilogo Provvigioni",
+        "subtitle": "Riepilogo Provvigioni"
       }
     }
   ]

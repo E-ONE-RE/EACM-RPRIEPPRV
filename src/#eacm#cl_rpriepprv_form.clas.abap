@@ -10,6 +10,7 @@ CLASS /eacm/cl_rpriepprv_form DEFINITION
         it_riepilogo    TYPE /eacm/cl_rpriepprv_data=>tt_rie_detail
       RETURNING VALUE(rv_pdf) TYPE xstring
       RAISING
+        /eacm/cx_exception
         cx_fp_fdp_error
         cx_fp_form_reader
         cx_fp_ads_util.
@@ -19,6 +20,7 @@ CLASS /eacm/cl_rpriepprv_form DEFINITION
         is_action_input TYPE /eacm/cl_rpriepprv_data=>ty_riep_action_input
       RETURNING VALUE(rv_file_name) TYPE string.
 
+protected section.
   PRIVATE SECTION.
     TYPES:
       BEGIN OF ty_customer_text,
@@ -258,16 +260,24 @@ CLASS /eacm/cl_rpriepprv_form DEFINITION
         iv_form_name TYPE fpname
       RETURNING VALUE(rv_pdf) TYPE xstring
       RAISING
+        /eacm/cx_exception
         cx_fp_form_reader
         cx_fp_ads_util.
 ENDCLASS.
 
-CLASS /eacm/cl_rpriepprv_form IMPLEMENTATION.
+
+
+CLASS /EACM/CL_RPRIEPPRV_FORM IMPLEMENTATION.
+
+
   METHOD get_pdf_from_data.
-    CONSTANTS lc_form_name TYPE fpname VALUE '/EACM/FR_RPRIEPPRV'.
-    CONSTANTS lc_form_name_d TYPE fpname VALUE '/EACM/FR_RPRIEPPRV'. " '/EACM/FR_RPRIEPPRV_D'.
+    CONSTANTS lc_form_name TYPE fpname VALUE '/EACM/FR_RPRIEPPRV'.     " Summary
+    CONSTANTS lc_form_name_d TYPE fpname VALUE '/EACM/FR_RPRIEPPRV_D'. " Detail
+    CONSTANTS lc_form_name_a TYPE fpname VALUE '/EACM/FR_RPRIEPPRV'.   " Summary x Agent (Mail)
+    CONSTANTS lc_form_name_b TYPE fpname VALUE '/EACM/FR_RPRIEPPRV_D'. " Detail x Agent (Mail)
 
     DATA lv_xml_data TYPE xstring.
+    DATA lv_formname TYPE fpname.
 
     " Il provider decide gia quale dataset passare.
     " Qui il form costruisce solo l'XML finale coerente con quel dataset.
@@ -285,13 +295,39 @@ CLASS /eacm/cl_rpriepprv_form IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    rv_pdf = render_pdf_from_xml(
-      iv_xml_data  = lv_xml_data
-      iv_form_name = COND #(
-        WHEN is_action_input-DetailPrint = abap_true
-        THEN lc_form_name_d
-        ELSE lc_form_name ) ).
+    lv_formname = COND #( WHEN is_action_input-isSendMail = abap_false
+          THEN COND #( WHEN is_action_input-DetailPrint = abap_true
+                       THEN lc_form_name_d
+                       ELSE lc_form_name )
+          ELSE COND #( WHEN is_action_input-DetailPrint = abap_true
+                       THEN lc_form_name_b
+                       ELSE lc_form_name_a ) ).
+    CASE sy-langu.
+      WHEN 'I'.
+        lv_formname = lv_formname && '_IT'.
+      WHEN OTHERS.
+    ENDCASE.
+
+    TRY.
+      rv_pdf = render_pdf_from_xml(
+        iv_xml_data  = lv_xml_data
+        iv_form_name = lv_formname ).
+      CATCH /eacm/cx_exception INTO DATA(lx_catch).
+        DATA(lv_text) = lx_catch->get_text( ).
+        DATA(lv_long) = lx_catch->get_longtext( ).
+        CLEAR rv_pdf.
+        RAISE EXCEPTION TYPE /eacm/cx_exception
+              EXPORTING text = lv_text
+                        long = lv_long.
+      CATCH cx_root INTO DATA(lx_root).
+        DATA(lv_etxt) = lx_root->get_text( ).
+        DATA(lv_ltxt) = lx_root->get_longtext( ).
+        RAISE EXCEPTION TYPE /eacm/cx_exception
+              EXPORTING text = lv_etxt
+                        long = lv_ltxt.
+    ENDTRY.
   ENDMETHOD.
+
 
   METHOD build_summary_xml.
     DATA ls_form TYPE ty_form.
@@ -489,6 +525,7 @@ CLASS /eacm/cl_rpriepprv_form IMPLEMENTATION.
     ENDTRY.
   ENDMETHOD.
 
+
   METHOD build_summary_form_model.
     DATA lt_customer_text TYPE tt_customer_text.
     DATA ls_item TYPE ty_item.
@@ -557,7 +594,7 @@ CLASS /eacm/cl_rpriepprv_form IMPLEMENTATION.
     rs_form-header-bukrs = lv_bukrs.
     " Nel layout originale la data in alto a destra e la data di stampa (sy-datum).
     " Riutilizziamo Header-Fkdat per non introdurre un campo tecnico in piu.
-    rs_form-header-fkdat = sy-datum.
+    rs_form-header-fkdat = cl_abap_context_info=>get_system_date( ).
     " Da una tabella piatta costruiamo il modello gerarchico del form.
     LOOP AT it_riepilogo ASSIGNING <rie>.
       rs_form-header-totalzimpp += <rie>-zimpp.
@@ -574,7 +611,7 @@ CLASS /eacm/cl_rpriepprv_form IMPLEMENTATION.
       IF sy-subrc <> 0.
         INSERT VALUE #(
           bukrs      = lv_bukrs
-          fkdat      = sy-datum
+          fkdat      = cl_abap_context_info=>get_system_date( )
           periodfrom = format_date_for_output( lv_period_from )
           periodto   = format_date_for_output( lv_period_to )
           zcdaz      = <rie>-zcdaz
@@ -782,6 +819,7 @@ CLASS /eacm/cl_rpriepprv_form IMPLEMENTATION.
     ENDLOOP.
   ENDMETHOD.
 
+
   METHOD get_customer_texts.
     DATA lt_customer_range TYPE RANGE OF kunnr.
 
@@ -818,11 +856,13 @@ CLASS /eacm/cl_rpriepprv_form IMPLEMENTATION.
     ENDLOOP.
   ENDMETHOD.
 
+
   METHOD append_xml_element.
     io_writer->open_element( name = iv_name ).
     io_writer->write_value( iv_value ).
     io_writer->close_element( ).
   ENDMETHOD.
+
 
   METHOD format_date_for_output.
     IF iv_date IS INITIAL OR iv_date = '00000000'.
@@ -832,6 +872,7 @@ CLASS /eacm/cl_rpriepprv_form IMPLEMENTATION.
 
     rv_text = |{ iv_date+6(2) }.{ iv_date+4(2) }.{ iv_date(4) }|.
   ENDMETHOD.
+
 
   METHOD append_header_xml.
     append_xml_element( io_writer = io_writer iv_name = 'Bukrs' iv_value = |{ is_header-bukrs }| ).
@@ -845,6 +886,7 @@ CLASS /eacm/cl_rpriepprv_form IMPLEMENTATION.
     append_xml_element( io_writer = io_writer iv_name = 'TotalImpDaMat' iv_value = |{ is_header-totalimpdamat }| ).
     append_xml_element( io_writer = io_writer iv_name = 'TotalImpRecup' iv_value = |{ is_header-totalimprecup }| ).
   ENDMETHOD.
+
 
   METHOD append_totals_by_class_xml.
     FIELD-SYMBOLS <total> TYPE ty_total_by_class.
@@ -887,18 +929,31 @@ CLASS /eacm/cl_rpriepprv_form IMPLEMENTATION.
     io_writer->close_element( ).
   ENDMETHOD.
 
+
   METHOD render_pdf_from_xml.
     DATA(lo_reader) = cl_fp_form_reader=>create_form_reader( iv_form_name ).
     DATA(lv_layout) = lo_reader->get_layout( ).
+    DATA lv_langu TYPE string.
 
-    cl_fp_ads_util=>render_pdf(
-      EXPORTING
-        iv_xml_data   = iv_xml_data
-        iv_xdp_layout = lv_layout
-        iv_locale     = 'it_IT'
-      IMPORTING
-        ev_pdf        = rv_pdf ).
+    lv_langu = COND #( WHEN sy-langu EQ 'I' THEN 'it_IT' ELSE 'en_US' ).
+    TRY.
+      cl_fp_ads_util=>render_pdf(
+        EXPORTING
+          iv_xml_data   = iv_xml_data
+          iv_xdp_layout = lv_layout
+          iv_locale     = lv_langu
+        IMPORTING
+          ev_pdf        = rv_pdf ).
+      CATCH cx_root INTO DATA(lx_root).
+        DATA(lv_text) = lx_root->get_text( ).
+        DATA(lv_long) = lx_root->get_longtext( ).
+        CLEAR rv_pdf.
+        RAISE EXCEPTION TYPE /eacm/cx_exception
+              EXPORTING text = lv_text
+                        long = lv_long.
+    ENDTRY.
   ENDMETHOD.
+
 
   METHOD build_file_name.
     DATA lv_scope TYPE string.
@@ -919,4 +974,3 @@ CLASS /eacm/cl_rpriepprv_form IMPLEMENTATION.
     rv_file_name = |RPRIEPPRV_{ lv_bukrs }_{ lv_fkdat }_{ lv_scope }.pdf|.
   ENDMETHOD.
 ENDCLASS.
-

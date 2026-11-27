@@ -39,6 +39,7 @@ CLASS /eacm/cl_rpriepprv_data DEFINITION
         PostingDateTo     TYPE budat,
         DetailPrint       TYPE abap_boolean,
         PrintWithDueDate  TYPE abap_boolean,
+        isSendMail        TYPE abap_boolean,
       END OF ty_riep_action_input.
 
     TYPES:
@@ -132,6 +133,7 @@ CLASS /eacm/cl_rpriepprv_data DEFINITION
       RETURNING
         VALUE(rt_summary)  TYPE tt_rie_detail.
 
+protected section.
   PRIVATE SECTION.
     CLASS-METHODS aggregate_riepilogo_documents
       IMPORTING
@@ -150,7 +152,11 @@ CLASS /eacm/cl_rpriepprv_data DEFINITION
         ct_riepilogo TYPE tt_rie_detail.
 ENDCLASS.
 
-CLASS /eacm/cl_rpriepprv_data IMPLEMENTATION.
+
+
+CLASS /EACM/CL_RPRIEPPRV_DATA IMPLEMENTATION.
+
+
   METHOD get_data.
     " Punto unico di orchestrazione dati:
     " legge il dettaglio e poi, in base al flag, prepara dettaglio o riepilogo.
@@ -182,6 +188,7 @@ CLASS /eacm/cl_rpriepprv_data IMPLEMENTATION.
           ct_riepilogo = et_summary ).
     ENDIF.
   ENDMETHOD.
+
 
   METHOD get_detail.
     DATA lv_has_bukrs TYPE c LENGTH 1.
@@ -289,9 +296,11 @@ CLASS /eacm/cl_rpriepprv_data IMPLEMENTATION.
     SORT rt_detail BY vkorg vtweg zclpr vbeln zcdaz posnr zidag.
   ENDMETHOD.
 
+
   METHOD build_summary.
     rt_summary = aggregate_riepilogo_documents( it_detail ).
   ENDMETHOD.
+
 
   METHOD aggregate_riepilogo_documents.
     DATA ls_grouped TYPE ty_rie_detail.
@@ -382,6 +391,7 @@ CLASS /eacm/cl_rpriepprv_data IMPLEMENTATION.
     ENDIF.
   ENDMETHOD.
 
+
   METHOD enrich_advance_values.
     TYPES:
       BEGIN OF ty_prdp_sum,
@@ -444,6 +454,7 @@ CLASS /eacm/cl_rpriepprv_data IMPLEMENTATION.
     ENDLOOP.
   ENDMETHOD.
 
+
   METHOD calculate_business_amounts.
     " Traduzione finale nei campi business letti dal PDF.
     LOOP AT ct_riepilogo ASSIGNING FIELD-SYMBOL(<rie>).
@@ -464,4 +475,3 @@ CLASS /eacm/cl_rpriepprv_data IMPLEMENTATION.
     ENDLOOP.
   ENDMETHOD.
 ENDCLASS.
-

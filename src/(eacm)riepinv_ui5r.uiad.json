@@ -1,0 +1,35 @@
+{
+  "formatVersion": "2",
+  "header": {
+    "description": "Provvigioni maturate per documento",
+    "originalLanguage": "it",
+    "abapLanguageVersion": "cloudDevelopment"
+  },
+  "generalInformation": {
+    "appType": "ui5",
+    "catalogId": "SAP_TC_UI5_REPO_UIAD",
+    "targetMappingTitle": "Provvigioni maturate per documento"
+  },
+  "ui5AppDetails": {
+    "appId": "eacm.riepinv"
+  },
+  "navigation": {
+    "targetMappingId": "/EACM/RIEPINV_UI5R_TM",
+    "semanticObject": "ZEACM_RIEPINV",
+    "action": "display",
+    "desktop": true,
+    "tablet": true,
+    "phone": true
+  },
+  "tiles": [
+    {
+      "id": "/EACM/RIEPINV_UI5R_AL",
+      "tileType": "static",
+      "isDefault": true,
+      "standard": {
+        "title": "Provvigioni maturate per documento",
+        "subtitle": "Provvigioni maturate per documento"
+      }
+    }
+  ]
+}

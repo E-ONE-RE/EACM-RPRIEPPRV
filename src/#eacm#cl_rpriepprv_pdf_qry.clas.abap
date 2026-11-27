@@ -5,9 +5,15 @@ CLASS /eacm/cl_rpriepprv_pdf_qry DEFINITION
 
   PUBLIC SECTION.
     INTERFACES if_rap_query_provider.
+protected section.
+private section.
 ENDCLASS.
 
-CLASS /eacm/cl_rpriepprv_pdf_qry IMPLEMENTATION.
+
+
+CLASS /EACM/CL_RPRIEPPRV_PDF_QRY IMPLEMENTATION.
+
+
   METHOD if_rap_query_provider~select.
     TYPES:
       BEGIN OF ty_result,
@@ -296,8 +302,17 @@ CLASS /eacm/cl_rpriepprv_pdf_qry IMPLEMENTATION.
         lv_pdf = /eacm/cl_rpriepprv_form=>get_pdf_from_data(
           is_action_input = ls_input
           it_riepilogo    = lt_pdf_data ).
-      CATCH cx_root.
-        CLEAR lv_pdf.
+      CATCH /eacm/cx_exception INTO DATA(lx_catch).
+        DATA(lv_text) = lx_catch->get_text( ).
+        DATA(lv_long) = lx_catch->get_longtext( ).
+        io_response->set_total_number_of_records( -1 ).
+        RETURN.
+      CATCH cx_root INTO DATA(lx_root).
+*       CLEAR lv_pdf.
+        DATA(lv_etxt) = lx_root->get_text( ).
+        DATA(lv_ltxt) = lx_root->get_longtext( ).
+        io_response->set_total_number_of_records( -1 ).
+        RETURN.
     ENDTRY.
 
     IF lv_pdf IS INITIAL.
@@ -369,4 +384,3 @@ CLASS /eacm/cl_rpriepprv_pdf_qry IMPLEMENTATION.
     ENDIF.
   ENDMETHOD.
 ENDCLASS.
-

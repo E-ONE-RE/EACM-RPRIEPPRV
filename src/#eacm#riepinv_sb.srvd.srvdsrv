@@ -1,0 +1,4 @@
+@EndUserText.label: 'Riepilogo per fattura - stato maturazione'
+define service /EACM/RIEPINV_SB {
+  expose /EACM/C_RIEPINV;
+}

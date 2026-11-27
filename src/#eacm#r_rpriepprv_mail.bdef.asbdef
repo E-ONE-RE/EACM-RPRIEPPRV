@@ -1,0 +1,16 @@
+unmanaged implementation in class /eacm/bp_r_rpriepprv_mail unique;
+strict ( 2 );
+
+//********************************************************************
+// Behavior Definition dell'Action RAP per l'invio mail
+// Attualmente non utilizzata -> servizio HTTP /EACM/RPRIEPPRV_HTTP_HDL
+//********************************************************************
+
+define behavior for /EACM/R_RPRIEPPRV_MAIL alias MailSender
+lock master
+authorization master ( none )
+{
+  static action sendMail
+    parameter /EACM/A_RPRIEPPRV_SND_REQU
+    result [0..*] /EACM/A_RPRIEPPRV_SND_RESP;
+}
